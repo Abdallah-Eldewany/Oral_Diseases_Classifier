@@ -2,6 +2,8 @@
 
 Six-class image classification of oral conditions (calculus, caries, discoloration, gingivitis, hypodontia, ulcer) from a photo of the mouth or teeth. A CNN trained from scratch is compared with three pretrained models (MobileNetV2, ResNet50, EfficientNetB0) on the same split, and the best one is served by a small Streamlit app.
 
+**Live app:** [oral-diseases-classifier.streamlit.app](https://oral-diseases-classifier.streamlit.app/)
+
 ## What it does
 Upload a photo of the mouth or teeth and the app returns one of six classes with a confidence score, plus the probability of every class as a bar chart, so it is clear what else the model considered.
 
