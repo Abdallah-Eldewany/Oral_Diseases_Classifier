@@ -1,0 +1,58 @@
+import os
+import urllib.request
+
+import numpy as np
+import streamlit as st
+import tensorflow as tf
+from PIL import Image
+from tensorflow.keras.applications.resnet50 import preprocess_input
+
+# The 6 classes in the same order the notebook got them (alphabetical folder names).
+class_names = ["calculus", "caries", "discoloration", "gingivitis", "hypodontia", "ulcer"]
+
+# The two settings that must match training exactly, or the predictions are wrong.
+MODEL_FILE = "resnet50_oral.keras"
+IMAGE_SIZE = (224, 224)
+
+# The trained model is about 200 MB, so it is not stored in this repository.
+# It is attached to the repository's releases and downloaded once, the first time the app runs.
+MODEL_URL = (
+    "https://github.com/Abdallah-Eldewany/Oral_Diseases_Classifier/"
+    "releases/download/v1.0/resnet50_oral.keras"
+)
+
+st.title("Oral Diseases Classifier")
+st.write("Upload a photo of the mouth or teeth and the model predicts one of the 6 diseases.")
+
+
+# Load the model once and keep it in memory, instead of reloading it on every click.
+@st.cache_resource
+def load_model(path):
+    if not os.path.exists(path):
+        with st.spinner("Downloading the model (about 200 MB). This happens once per session."):
+            urllib.request.urlretrieve(MODEL_URL, path)
+    return tf.keras.models.load_model(path)
+
+
+model = load_model(MODEL_FILE)
+uploaded = st.file_uploader("Choose an image", type=["jpg", "jpeg", "png"])
+
+if uploaded is not None:
+    # Show the image the user picked.
+    image = Image.open(uploaded).convert("RGB")
+    st.image(image, caption="Uploaded image")
+
+    # Resize to 224x224 and scale the pixels the same way the notebook did for ResNet50.
+    x = np.array(image.resize(IMAGE_SIZE, Image.BILINEAR), dtype="float32")[None, ...]
+    x = preprocess_input(x)
+
+    # One probability per class.
+    probs = model.predict(x, verbose=0)[0]
+
+    # The winning class and how sure the model is, as a percentage.
+    best = int(np.argmax(probs))
+    st.subheader(f"Prediction: {class_names[best]}")
+    st.write(f"Confidence: {probs[best] * 100:.1f}%")
+
+    # Every class as a bar, so it is clear what else the model considered.
+    st.bar_chart({name: float(p) for name, p in zip(class_names, probs)})
