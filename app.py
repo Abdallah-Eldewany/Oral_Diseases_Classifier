@@ -18,9 +18,8 @@ MODEL_FILE = "resnet50_oral.keras"
 IMAGE_SIZE = (224, 224)
 
 # The trained model is about 200 MB, so it is not stored in this repository.
-# It is attached to this repository's releases, and the repository is private,
-# so the app downloads it with a read-only GitHub token kept in the Streamlit secrets
-# (Settings -> Secrets, as GITHUB_TOKEN = "...").
+# It is attached to this repository's releases, and the repository is public,
+# so the app downloads it without any credentials.
 REPO = "Abdallah-Eldewany/Oral_Diseases_Classifier"
 RELEASE_TAG = "v1.0"
 
@@ -28,22 +27,12 @@ st.title("Oral Diseases Classifier")
 st.write("Upload a photo of the mouth or teeth and the model predicts one of the 6 diseases.")
 
 
-def github_token():
-    # Streamlit secrets first, then an environment variable, so both local and cloud runs work.
-    try:
-        token = st.secrets.get("GITHUB_TOKEN")
-    except Exception:
-        token = None
-    return token or os.environ.get("GITHUB_TOKEN")
-
-
-def asset_id(token):
+def asset_id():
     # Ask the release which asset holds the model, so the link does not have to be hard-coded.
     url = f"https://api.github.com/repos/{REPO}/releases/tags/{RELEASE_TAG}"
     request = urllib.request.Request(
         url,
         headers={
-            "Authorization": f"Bearer {token}",
             "Accept": "application/vnd.github+json",
             "X-GitHub-Api-Version": "2022-11-28",
         },
@@ -62,19 +51,11 @@ def load_model(filename):
     # The file next to app.py is used if it is there; otherwise it is downloaded once per session.
     path = filename if os.path.exists(filename) else os.path.join(tempfile.gettempdir(), filename)
     if not os.path.exists(path):
-        token = github_token()
-        if not token:
-            st.error(
-                "The model download needs a GitHub token. Add GITHUB_TOKEN to this app's "
-                "secrets (Settings -> Secrets) and reboot the app."
-            )
-            st.stop()
         with st.spinner("Downloading the model (about 200 MB). This happens once per session."):
-            url = f"https://api.github.com/repos/{REPO}/releases/assets/{asset_id(token)}"
+            url = f"https://api.github.com/repos/{REPO}/releases/assets/{asset_id()}"
             request = urllib.request.Request(
                 url,
                 headers={
-                    "Authorization": f"Bearer {token}",
                     "Accept": "application/octet-stream",
                     "X-GitHub-Api-Version": "2022-11-28",
                 },
