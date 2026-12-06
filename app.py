@@ -1,4 +1,6 @@
 import os
+import shutil
+import tempfile
 import urllib.request
 
 import numpy as np
@@ -27,10 +29,13 @@ st.write("Upload a photo of the mouth or teeth and the model predicts one of the
 
 # Load the model once and keep it in memory, instead of reloading it on every click.
 @st.cache_resource
-def load_model(path):
+def load_model(filename):
+    # The file next to app.py is used if it is there; otherwise it is downloaded once per session.
+    path = filename if os.path.exists(filename) else os.path.join(tempfile.gettempdir(), filename)
     if not os.path.exists(path):
         with st.spinner("Downloading the model (about 200 MB). This happens once per session."):
-            urllib.request.urlretrieve(MODEL_URL, path)
+            with urllib.request.urlopen(MODEL_URL, timeout=600) as response, open(path, "wb") as f:
+                shutil.copyfileobj(response, f)
     return tf.keras.models.load_model(path)
 
 
